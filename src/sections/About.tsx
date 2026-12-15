@@ -2,49 +2,41 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion } from 'framer-motion';
-import { Code2, Sparkles, Cpu } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+import { copy } from '../data/portfolio';
+import { scrollToSection } from '../lib/smoothScroll';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function About() {
+  const { lang } = useLanguage();
+  const t = copy[lang].about;
   const sectionRef = useRef<HTMLElement>(null);
-  const imageRef = useRef<HTMLDivElement>(null);
-  const textRef = useRef<HTMLDivElement>(null);
+  const headlineRef = useRef<HTMLHeadingElement>(null);
+
+  const leadWords = t.headlineStart.trim().split(' ');
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Image reveal animation
-      gsap.fromTo(
-        imageRef.current,
-        { clipPath: 'inset(0 100% 0 0)' },
-        {
-          clipPath: 'inset(0 0% 0 0)',
-          duration: 1.2,
-          ease: 'expo.inOut',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top 60%',
-            toggleActions: 'play none none reverse',
-          },
-        }
-      );
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
 
-      // Text stagger animation
-      const textElements = textRef.current?.querySelectorAll('.animate-text');
-      if (textElements) {
+    const ctx = gsap.context(() => {
+      const words = headlineRef.current?.querySelectorAll('.reveal-word');
+      if (words && words.length > 0) {
         gsap.fromTo(
-          textElements,
-          { y: 30, opacity: 0 },
+          words,
+          { opacity: 0.2, y: 10 },
           {
-            y: 0,
             opacity: 1,
-            duration: 0.8,
-            stagger: 0.15,
+            y: 0,
+            stagger: 0.08,
             ease: 'power2.out',
             scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 60%',
-              toggleActions: 'play none none reverse',
+              trigger: headlineRef.current,
+              start: 'top 82%',
+              end: 'bottom 45%',
+              scrub: 0.6,
             },
           }
         );
@@ -52,178 +44,113 @@ export default function About() {
     }, sectionRef);
 
     return () => ctx.revert();
-  }, []);
-
-  const skills = [
-    { icon: Code2, text: 'C#, JavaScript & Java' },
-    { icon: Sparkles, text: 'Web Technologies & Products' },
-    { icon: Cpu, text: 'API Development' },
-  ];
+  }, [lang]);
 
   return (
     <section
       id="about"
       ref={sectionRef}
-      className="relative py-20 md:py-32 bg-[#0F1219]"
+      className="relative bg-[#06070A] text-white py-28 md:py-36 overflow-x-clip"
     >
-      {/* Vertical Line */}
-      <div className="absolute left-8 md:left-16 top-0 w-px h-full bg-gradient-to-b from-transparent via-[#6E00FF]/30 to-transparent" />
+      {/* Subtle Top Ambient Transition Glow */}
+      <div
+        className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[220px] bg-[#3B82F6]/10 blur-[120px] pointer-events-none"
+        aria-hidden="true"
+      />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-          {/* Left Column - Text Content */}
-          <div ref={textRef} className="order-2 lg:order-1 lg:pl-12">
-            {/* Label */}
-            <motion.div
-              className="animate-text mb-4"
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
+      <div className="relative z-10 max-w-6xl mx-auto px-6 sm:px-8 lg:px-10">
+        {/* Big Editorial Headline with GSAP Scrubbed Word Illumination */}
+        <h2
+          ref={headlineRef}
+          className="max-w-3xl text-3xl sm:text-5xl lg:text-[54px] font-bold leading-[1.12] tracking-[-0.03em] text-white"
+        >
+          {leadWords.map((word, idx) => (
+            <span
+              key={`${word}-${idx}`}
+              className="reveal-word inline-block mr-[0.26em] will-change-transform"
             >
-              <span className="text-[#6E00FF] font-semibold tracking-wider text-sm uppercase">
-                Introduction
-              </span>
-            </motion.div>
+              {word}
+            </span>
+          ))}
+          <span className="reveal-word inline-block text-accent-italic font-semibold pr-1 will-change-transform">
+            {t.headlineAccent}
+          </span>
+        </h2>
 
-            {/* Heading */}
-            <motion.h2
-              className="animate-text text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-8"
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-            >
-              LET ME{' '}
-              <span className="text-gradient">INTRODUCE</span>{' '}
-              MYSELF
-            </motion.h2>
+        {/* Two-Column Content */}
+        <div className="mt-14 md:mt-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Left Bio + Pill CTAs */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.7, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-6 space-y-5"
+          >
+            <p className="text-[#9CA3AF] text-[15px] md:text-base leading-[1.7]">
+              {t.p1}
+            </p>
+            <p className="text-[#9CA3AF] text-[15px] md:text-base leading-[1.7]">
+              {t.p2}
+            </p>
 
-            {/* Description */}
-            <div className="space-y-6 text-gray-300 leading-relaxed">
-              <motion.p
-                className="animate-text"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.2 }}
+            <div className="pt-4 flex flex-wrap items-center gap-3">
+              <motion.button
+                type="button"
+                onClick={() => scrollToSection('projects')}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
+                className="inline-flex items-center gap-2 bg-white text-[#0A0A0A] rounded-full px-6 py-2.5 text-sm font-semibold hover:bg-gray-100 transition-colors cursor-pointer"
               >
-                I'm a <span className="text-white font-semibold">coding enthusiast</span>, and I love to learn and work with code. I think... 🤷‍♂️
-              </motion.p>
+                <span>{t.viewProjects}</span>
+                <ArrowRight className="w-4 h-4" />
+              </motion.button>
 
-              <motion.p
-                className="animate-text"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.3 }}
+              <motion.button
+                type="button"
+                onClick={() => scrollToSection('contact')}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
+                className="inline-flex items-center gap-2 bg-transparent text-white border border-white/20 rounded-full px-6 py-2.5 text-sm font-medium hover:bg-white/10 transition-colors cursor-pointer"
               >
-                I am fluent in classics like{' '}
-                <span className="text-[#6E00FF] font-semibold">C#</span>,{' '}
-                <span className="text-[#EC4899] font-semibold">JavaScript</span> and{' '}
-                <span className="text-[#06B6D4] font-semibold">Java</span>.
-              </motion.p>
-
-              <motion.p
-                className="animate-text"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.4 }}
-              >
-                My field of Interest's are building new{' '}
-                <span className="text-white font-semibold">Web Technologies and Products</span>{' '}
-                and also in areas related to{' '}
-                <span className="text-white font-semibold">API Development</span>.
-              </motion.p>
-
-              <motion.p
-                className="animate-text"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.5 }}
-              >
-                Whenever possible, I also apply my passion for developing products with{' '}
-                <span className="text-[#8B5CF6] font-semibold">Spring</span>,{' '}
-                <span className="text-[#06B6D4] font-semibold">.Net</span> and{' '}
-                <span className="text-white font-semibold">Modern Javascript Library and Frameworks</span> like{' '}
-                <span className="text-[#6E00FF] font-semibold">React.js</span> and{' '}
-                <span className="text-[#EC4899] font-semibold">React Native</span>.
-              </motion.p>
+                <span>{t.contactMe}</span>
+              </motion.button>
             </div>
+          </motion.div>
 
-            {/* Skills Tags */}
-            <motion.div
-              className="animate-text mt-8 flex flex-wrap gap-3"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.6 }}
-            >
-              {skills.map((skill, index) => (
-                <motion.div
-                  key={index}
-                  className="flex items-center gap-2 px-4 py-2 glass-effect rounded-full"
-                  whileHover={{ scale: 1.05, backgroundColor: 'rgba(110, 0, 255, 0.2)' }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <skill.icon size={16} className="text-[#6E00FF]" />
-                  <span className="text-sm text-gray-300">{skill.text}</span>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-
-          {/* Right Column - Image */}
-          <div className="order-1 lg:order-2 relative">
-            <div
-              ref={imageRef}
-              className="relative rounded-2xl overflow-hidden"
-              style={{ willChange: 'clip-path' }}
-            >
-              {/* Glow Effect */}
-              <div className="absolute -inset-4 bg-gradient-to-r from-[#6E00FF]/30 via-[#EC4899]/30 to-[#06B6D4]/30 rounded-3xl blur-2xl opacity-50" />
-
-              {/* Image */}
-              <div className="relative aspect-[4/5] rounded-2xl overflow-hidden">
-                <img
-                  src="/images/profile.png?v=1"
-                  alt="Adil Jeddi Radja"
-                  className="w-full h-full object-cover"
-                />
-
-                {/* RGB Split Effect Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0F1219]/80 via-transparent to-transparent" />
-              </div>
-
-              {/* Floating Badge */}
-              <motion.div
-                className="absolute -bottom-4 -left-4 px-6 py-3 glass-effect rounded-xl"
-                initial={{ opacity: 0, scale: 0.8 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.8 }}
-                animate={{ y: [0, -10, 0] }}
-              >
-                <span className="text-2xl font-bold text-gradient">3+</span>
-                <span className="block text-xs text-gray-400">Years Experience</span>
-              </motion.div>
-
-              {/* Another Floating Badge */}
-              <motion.div
-                className="absolute -top-4 -right-4 px-6 py-3 glass-effect rounded-xl"
-                initial={{ opacity: 0, scale: 0.8 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 1 }}
-                animate={{ y: [0, 10, 0] }}
-              >
-                <span className="text-2xl font-bold text-[#06B6D4]">25+</span>
-                <span className="block text-xs text-gray-400">Projects</span>
-              </motion.div>
+          {/* Right Key-Value Info Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-6"
+          >
+            <div className="bg-[#0C0E13] border border-white/[0.08] rounded-2xl p-6 sm:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
+              <dl className="divide-y divide-white/[0.07]">
+                {t.meta.map((row, index) => (
+                  <motion.div
+                    key={row.label}
+                    initial={{ opacity: 0, x: 16 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.45, delay: 0.15 + index * 0.08 }}
+                    className="py-4 first:pt-0 last:pb-0 flex items-center justify-between gap-4"
+                  >
+                    <dt className="font-mono-label text-[11px] uppercase tracking-[0.16em] text-[#6B7280]">
+                      {row.label}
+                    </dt>
+                    <dd className="text-sm font-medium text-white text-right flex items-center gap-2">
+                      {'active' in row && row.active && (
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      )}
+                      <span>{row.value}</span>
+                    </dd>
+                  </motion.div>
+                ))}
+              </dl>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

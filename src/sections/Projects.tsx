@@ -1,278 +1,233 @@
-import { useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion } from 'framer-motion';
-import { ExternalLink, Github, Code2 } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Github } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+import { copy, profileData, projectsData } from '../data/portfolio';
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface Project {
-  id: number;
-  title: string;
-  description: string;
-  image: string;
-  tech: string[];
-  github: string;
-  demo?: string;
-  category: string;
-}
-
-const projects: Project[] = [
-  {
-    id: 1,
-    title: 'Ronsox',
-    description: 'Waste Bank Mobile App - A comprehensive solution for waste management and recycling with reward points system. Users can schedule pickups, track their environmental impact, and earn rewards.',
-    image: '/images/project-ronsox.jpg',
-    tech: ['React Native', 'Firebase', 'Node.js'],
-    github: 'https://github.com/adiljeddiradja/Ronsox-WasteBank-MobileApp',
-    category: 'Mobile App',
-  },
-  {
-    id: 2,
-    title: 'Enigma Shop',
-    description: 'Full-featured E-commerce platform with product catalog, shopping cart, user authentication, and payment integration. Built with modern React patterns and state management.',
-    image: '/images/project-enigma.jpg',
-    tech: ['React.js', 'Spring Boot', 'MySQL'],
-    github: 'https://github.com/adiljeddiradja/Enigma-Shop-React',
-    category: 'Web App',
-  },
-  {
-    id: 3,
-    title: 'Warung Makan',
-    description: 'Food ordering platform for local restaurants featuring menu management, order tracking, and delivery system. Includes both customer and admin dashboards.',
-    image: '/images/project-warung.jpg',
-    tech: ['React.js', 'Java', 'PostgreSQL'],
-    github: 'https://github.com/adiljeddiradja/Warung-Makan---React.Js',
-    category: 'Web App',
-  },
-  {
-    id: 4,
-    title: 'Todo List API',
-    description: 'RESTful API for task management built with Spring Boot. Features include user authentication, task CRUD operations, categories, and priority levels with comprehensive documentation.',
-    image: '/images/project-todoapi.jpg',
-    tech: ['Spring Boot', 'Java', 'MySQL'],
-    github: 'https://github.com/adiljeddiradja/Todolist',
-    category: 'Backend API',
-  },
-];
-
 export default function Projects() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const cardsRef = useRef<HTMLDivElement>(null);
+  const { lang } = useLanguage();
+  const t = copy[lang].projects;
+
+  const pinSectionRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      const cards = cardsRef.current;
-      if (!cards) return;
+    const mm = gsap.matchMedia();
 
-      // Calculate scroll distance
-      const scrollWidth = cards.scrollWidth - window.innerWidth + 100;
+    mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+      const track = trackRef.current;
+      const pinSection = pinSectionRef.current;
+      if (!track || !pinSection) return;
 
-      // Horizontal scroll animation
-      gsap.to(cards, {
-        x: -scrollWidth,
+      const getScrollAmount = () =>
+        Math.max(0, track.scrollWidth - pinSection.clientWidth + 48);
+
+      gsap.to(track, {
+        x: () => -getScrollAmount(),
         ease: 'none',
         scrollTrigger: {
-          trigger: containerRef.current,
+          trigger: pinSection,
           start: 'top top',
-          end: () => `+=${scrollWidth}`,
-          scrub: 1,
+          end: () => `+=${getScrollAmount()}`,
+          scrub: 0.8,
           pin: true,
           anticipatePin: 1,
           invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            if (progressBarRef.current) {
+              progressBarRef.current.style.transform = `scaleX(${self.progress})`;
+            }
+            const nextIdx = Math.min(
+              projectsData.length - 1,
+              Math.floor(self.progress * projectsData.length)
+            );
+            setActiveIndex(nextIdx);
+          },
         },
       });
+    });
 
-      // Card 3D rotation based on position
-      const cardElements = cards.querySelectorAll('.project-card');
-      cardElements.forEach((card) => {
-        gsap.fromTo(
-          card,
-          { rotateY: 15, opacity: 0.5 },
-          {
-            rotateY: 0,
-            opacity: 1,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: card,
-              containerAnimation: gsap.getById('horizontal'),
-              start: 'left 80%',
-              end: 'left 20%',
-              scrub: true,
-            },
-          }
-        );
-      });
-    }, sectionRef);
-
-    return () => ctx.revert();
+    return () => mm.revert();
   }, []);
 
   return (
     <section
       id="projects"
-      ref={sectionRef}
-      className="relative bg-[#0F1219]"
+      className="relative bg-[#F7F8FA] text-[#0A0A0A] pt-10 pb-16 lg:py-0 overflow-x-clip"
     >
-      {/* Header - Outside scroll container */}
-      <div className="py-16 md:py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto text-center">
-          <motion.span
-            className="text-[#6E00FF] font-semibold tracking-wider text-sm uppercase"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
-            Portfolio
-          </motion.span>
-          
-          <motion.h2
-            className="mt-4 text-3xl sm:text-4xl md:text-5xl font-bold text-white"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-          >
-            My Recent{' '}
-            <span className="text-gradient">Works</span>
-          </motion.h2>
-          
-          <motion.p
-            className="mt-4 text-gray-400 max-w-2xl mx-auto"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
-            Here are a few projects I've worked on recently
-          </motion.p>
-        </div>
-      </div>
-
-      {/* Horizontal Scroll Container */}
-      <div ref={containerRef} className="relative h-screen">
-        <div
-          ref={cardsRef}
-          className="absolute top-1/2 left-0 -translate-y-1/2 flex gap-8 px-8 md:px-16"
-          style={{ perspective: '1000px' }}
-        >
-          {projects.map((project, index) => (
-            <motion.div
-              key={project.id}
-              className="project-card flex-shrink-0 w-[85vw] md:w-[600px] lg:w-[700px]"
-              initial={{ opacity: 0, y: 50 }}
+      {/* Compact Pinned Viewport on Desktop so 100% of cards fit even on 560px-tall laptop windows */}
+      <div
+        ref={pinSectionRef}
+        className="lg:h-screen lg:min-h-[540px] lg:flex lg:flex-col lg:justify-center lg:pt-20 lg:pb-6"
+      >
+        {/* Header Row */}
+        <div className="max-w-6xl w-full mx-auto px-6 sm:px-8 lg:px-10 mb-6 lg:mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <motion.h2
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: index * 0.1 }}
-              style={{ transformStyle: 'preserve-3d' }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.6 }}
+              className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-[#0A0A0A] leading-tight"
             >
-              <div className="group relative h-full glass-effect rounded-2xl overflow-hidden">
-                {/* Image */}
-                <div className="relative h-64 md:h-80 overflow-hidden">
-                  <motion.img
-                    src={project.image}
-                    alt={project.title}
-                    className="w-full h-full object-cover"
-                    whileHover={{ scale: 1.1 }}
-                    transition={{ duration: 0.6 }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F1219] via-[#0F1219]/50 to-transparent" />
-                  
-                  {/* Category Badge */}
-                  <div className="absolute top-4 left-4 px-4 py-1 glass-effect rounded-full">
-                    <span className="text-xs font-medium text-[#6E00FF]">{project.category}</span>
-                  </div>
+              {t.titleStart}
+              <span className="text-accent-italic-light font-semibold pr-1">
+                {t.titleAccent}
+              </span>
+            </motion.h2>
+
+            {/* Desktop Pinned Scrub Progress Indicator */}
+            <div className="hidden lg:flex items-center gap-3.5 mt-2">
+              <span className="font-mono-label text-[11px] text-[#6B7280] tracking-widest">
+                {String(activeIndex + 1).padStart(2, '0')} / {String(projectsData.length).padStart(2, '0')}
+              </span>
+              <div className="w-36 h-[3px] rounded-full bg-black/10 overflow-hidden">
+                <div
+                  ref={progressBarRef}
+                  className="w-full h-full bg-gradient-to-r from-[#2563EB] to-[#38BDF8] origin-left"
+                  style={{ transform: 'scaleX(0)' }}
+                />
+              </div>
+              <span className="font-mono-label text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+                Scroll to explore
+              </span>
+            </div>
+          </div>
+
+          <motion.a
+            href={profileData.githubRepos}
+            target="_blank"
+            rel="noopener noreferrer"
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+            className="inline-flex items-center gap-2.5 self-start sm:self-auto bg-[#0F1115] text-white rounded-full pl-5 pr-2 py-2 text-xs sm:text-sm font-medium shadow-[0_8px_24px_rgba(0,0,0,0.14)] hover:bg-[#1E222B] transition-colors"
+          >
+            <span>{t.viewAll}</span>
+            <span className="w-7 h-7 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center">
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </span>
+          </motion.a>
+        </div>
+
+        {/* Horizontal Scrubbed Track on Desktop, Responsive 1-2 Col Grid on Mobile/Tablet */}
+        <div
+          ref={trackRef}
+          className="px-6 sm:px-8 lg:px-10 py-2 grid grid-cols-1 md:grid-cols-2 gap-6 lg:flex lg:flex-nowrap lg:gap-6 lg:w-max will-change-transform"
+        >
+          {projectsData.map((project, index) => (
+            <motion.article
+              key={project.id}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.5, delay: Math.min(index * 0.08, 0.25) }}
+              className="group bg-white rounded-[22px] p-3 border border-black/[0.05] shadow-[0_6px_24px_rgba(0,0,0,0.04)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.09)] hover:-translate-y-1 transition-all duration-300 flex flex-col lg:w-[400px] xl:w-[440px] lg:shrink-0"
+            >
+              {/* Image Container — Viewport-height capped so card never overflows vertically */}
+              <a
+                href={project.demo || project.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative aspect-[16/9] lg:aspect-auto lg:h-[34vh] lg:max-h-[225px] lg:min-h-[155px] w-full rounded-[16px] overflow-hidden bg-[#ECEEF2] block"
+              >
+                <img
+                  src={project.image}
+                  alt={project.title}
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                />
+              </a>
+
+              {/* Card Body */}
+              <div className="pt-3.5 px-1.5 pb-1 flex-1 flex flex-col justify-between">
+                {/* Tech Pills */}
+                <div className="flex flex-wrap gap-1.5 mb-2.5">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium text-[#374151] bg-[#F3F4F6] border border-black/[0.05]">
+                    {project.category}
+                  </span>
+                  {project.tech.map((tech) => (
+                    <span
+                      key={tech}
+                      className="px-2.5 py-0.5 rounded-full text-[10px] font-medium text-[#6B7280] bg-white border border-black/[0.08]"
+                    >
+                      {tech}
+                    </span>
+                  ))}
                 </div>
 
-                {/* Content */}
-                <div className="p-6 md:p-8">
-                  <h3 className="text-2xl md:text-3xl font-bold text-white mb-3 group-hover:text-gradient transition-all duration-300">
-                    {project.title}
-                  </h3>
-                  
-                  <p className="text-gray-400 text-sm md:text-base mb-6 line-clamp-3">
-                    {project.description}
-                  </p>
-
-                  {/* Tech Stack */}
-                  <div className="flex flex-wrap gap-2 mb-6">
-                    {project.tech.map((tech, techIndex) => (
-                      <span
-                        key={techIndex}
-                        className="px-3 py-1 text-xs bg-[#6E00FF]/20 text-[#6E00FF] rounded-full"
-                      >
-                        {tech}
-                      </span>
-                    ))}
+                {/* Title + Description + Action Buttons */}
+                <div className="flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-base font-bold text-[#0A0A0A] leading-snug tracking-[-0.015em] group-hover:text-[#2563EB] transition-colors truncate">
+                      {project.title}
+                    </h3>
+                    <p className="mt-1 text-xs text-[#6B7280] line-clamp-2 leading-relaxed">
+                      {project.subtitle[lang]}
+                    </p>
                   </div>
 
-                  {/* Actions */}
-                  <div className="flex gap-4">
-                    <motion.a
-                      href={project.github}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 px-4 py-2 glass-effect rounded-lg text-white text-sm hover:bg-[#6E00FF]/20 transition-colors duration-300"
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                    >
-                      <Github size={16} />
-                      <span>Code</span>
-                    </motion.a>
-                    
-                    {project.demo && (
-                      <motion.a
-                        href={project.demo}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {project.demo && project.github !== project.demo && (
+                      <a
+                        href={project.github}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#6E00FF] to-[#EC4899] rounded-lg text-white text-sm"
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
+                        aria-label={`GitHub repository for ${project.title}`}
+                        className="w-8 h-8 rounded-full border border-black/10 bg-[#F9FAFB] text-[#0A0A0A] flex items-center justify-center hover:bg-[#0F1115] hover:text-white transition-colors"
                       >
-                        <ExternalLink size={16} />
-                        <span>Live Demo</span>
-                      </motion.a>
+                        <Github className="w-3.5 h-3.5" />
+                      </a>
                     )}
+                    <a
+                      href={project.demo || project.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${project.title}`}
+                      className="w-9 h-9 rounded-full bg-[#0F1115] text-white flex items-center justify-center transition-all duration-300 group-hover:bg-[#3B82F6] group-hover:scale-105"
+                    >
+                      <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                    </a>
                   </div>
                 </div>
-
-                {/* Hover Glow Effect */}
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none">
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#6E00FF]/10 to-[#EC4899]/10" />
-                </div>
               </div>
-            </motion.div>
+            </motion.article>
           ))}
 
-          {/* View All Card */}
-          <motion.div
-            className="project-card flex-shrink-0 w-[85vw] md:w-[400px] flex items-center justify-center"
-            initial={{ opacity: 0, y: 50 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.4 }}
+          {/* Desktop End-of-Track GitHub CTA Card */}
+          <a
+            href={profileData.githubRepos}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden lg:flex lg:w-[280px] lg:shrink-0 rounded-[22px] bg-[#0F1115] text-white p-6 flex-col justify-between group hover:bg-[#161922] transition-colors shadow-[0_12px_40px_rgba(0,0,0,0.14)]"
           >
-            <motion.a
-              href="https://github.com/adiljeddiradja?tab=repositories"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex flex-col items-center justify-center p-12 glass-effect rounded-2xl border-2 border-dashed border-[#6E00FF]/30 hover:border-[#6E00FF] transition-colors duration-300"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              <motion.div
-                className="w-20 h-20 rounded-full bg-gradient-to-r from-[#6E00FF] to-[#EC4899] flex items-center justify-center mb-6"
-                animate={{ rotate: 360 }}
-                transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
-              >
-                <Code2 size={32} className="text-white" />
-              </motion.div>
-              <h3 className="text-2xl font-bold text-white mb-2">View All Projects</h3>
-              <p className="text-gray-400 text-center">Explore all 25+ repositories on GitHub</p>
-            </motion.a>
-          </motion.div>
+            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-[#3B82F6] transition-colors">
+              <Github className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="font-mono-label text-[10px] uppercase tracking-[0.18em] text-white/50">
+                GITHUB ARCHIVE
+              </p>
+              <h3 className="mt-2 text-lg font-bold leading-snug">
+                {t.viewAll}
+              </h3>
+              <p className="mt-1.5 text-xs text-white/65 leading-relaxed">
+                Explore 25+ repositories across Rust, TypeScript, React, Kotlin, and Spring Boot.
+              </p>
+              <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#60A5FA] group-hover:translate-x-1 transition-transform">
+                <span>github.com/adiljeddiradja</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </span>
+            </div>
+          </a>
         </div>
       </div>
     </section>

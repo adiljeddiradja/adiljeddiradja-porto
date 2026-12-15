@@ -1,256 +1,175 @@
-import { useRef, useEffect, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { useLanguage } from '../context/LanguageContext';
+import { copy, skillsData, type SkillItem } from '../data/portfolio';
 
-gsap.registerPlugin(ScrollTrigger);
+type FilterKey = 'Featured' | 'All' | 'Frontend' | 'Backend' | 'Mobile' | 'Database' | 'Tools';
 
-interface Skill {
-  name: string;
-  category: string;
-  level: number;
+function SkillRingCard({ skill, index, lang }: { skill: SkillItem; index: number; lang: 'en' | 'id' }) {
+  const [hovered, setHovered] = useState(false);
+  const size = 84;
+  const strokeWidth = 4;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const targetOffset = circumference - (skill.level / 100) * circumference;
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.5, delay: Math.min(index * 0.05, 0.35), ease: [0.22, 1, 0.36, 1] }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className="relative bg-white rounded-[24px] p-7 border border-black/[0.05] shadow-[0_6px_28px_rgba(0,0,0,0.035)] hover:shadow-[0_18px_45px_rgba(0,0,0,0.08)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col items-center text-center overflow-hidden"
+    >
+      {/* Subtle Top Radial Brand Glow on Hover (matches reference 00:30) */}
+      <div
+        className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+        style={{
+          opacity: hovered ? 1 : 0,
+          background: `radial-gradient(circle at 50% 18%, ${skill.color}24 0%, transparent 68%)`,
+        }}
+      />
+
+      {/* Circular SVG Progress Ring + Tech Badge */}
+      <div className="relative w-[84px] h-[84px] flex items-center justify-center">
+        <svg width={size} height={size} className="-rotate-90">
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke="#EEF0F4"
+            strokeWidth={strokeWidth}
+          />
+          <motion.circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke={skill.color}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            initial={{ strokeDashoffset: circumference }}
+            whileInView={{ strokeDashoffset: targetOffset }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 1.05, delay: 0.12 + Math.min(index * 0.04, 0.3), ease: [0.22, 1, 0.36, 1] }}
+          />
+        </svg>
+
+        {/* Center Brand Emblem */}
+        <div
+          className="absolute w-11 h-11 rounded-xl flex items-center justify-center font-extrabold text-sm tracking-tight shadow-sm transition-transform duration-300"
+          style={{
+            backgroundColor: `${skill.color}18`,
+            color: skill.color,
+            transform: hovered ? 'scale(1.08)' : 'scale(1)',
+          }}
+        >
+          {skill.short}
+        </div>
+      </div>
+
+      {/* Name & Subtitle */}
+      <h3 className="relative z-10 mt-5 text-[16px] font-bold text-[#0A0A0A] tracking-[-0.01em]">
+        {skill.name}
+      </h3>
+      <p className="relative z-10 mt-1 text-xs text-[#9CA3AF]">
+        {skill.subtitle[lang]}
+      </p>
+
+      {/* Percentage Pill */}
+      <span
+        className="relative z-10 mt-4 inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold font-mono-label"
+        style={{
+          backgroundColor: `${skill.color}16`,
+          color: skill.color,
+        }}
+      >
+        {skill.level}%
+      </span>
+    </motion.div>
+  );
 }
 
-const skills: Skill[] = [
-  // Mobile Dev
-  { name: 'Android', category: 'Mobile', level: 90 },
-  { name: 'Kotlin', category: 'Mobile', level: 85 },
-  { name: 'React Native', category: 'Mobile', level: 88 },
-  
-  // Frontend
-  { name: 'React.js', category: 'Frontend', level: 92 },
-  { name: 'Next.js', category: 'Frontend', level: 85 },
-  { name: 'Tailwind CSS', category: 'Frontend', level: 90 },
-  { name: 'JavaScript', category: 'Frontend', level: 95 },
-  { name: 'TypeScript', category: 'Frontend', level: 80 },
-  
-  // Backend
-  { name: 'Spring Boot', category: 'Backend', level: 88 },
-  { name: 'Laravel', category: 'Backend', level: 82 },
-  { name: 'Node.js', category: 'Backend', level: 85 },
-  { name: 'Java', category: 'Backend', level: 90 },
-  { name: 'C#', category: 'Backend', level: 85 },
-  { name: 'PHP', category: 'Backend', level: 78 },
-  
-  // Database
-  { name: 'MySQL', category: 'Database', level: 88 },
-  { name: 'PostgreSQL', category: 'Database', level: 82 },
-  { name: 'Firebase', category: 'Database', level: 80 },
-  { name: 'Room DB', category: 'Database', level: 85 },
-  
-  // Tools
-  { name: 'Git', category: 'Tools', level: 90 },
-  { name: 'Docker', category: 'Tools', level: 75 },
-  { name: 'Postman', category: 'Tools', level: 92 },
-  { name: 'Retrofit', category: 'Tools', level: 88 },
-];
-
-const categories = ['All', 'Mobile', 'Frontend', 'Backend', 'Database', 'Tools'];
-
-const categoryColors: Record<string, string> = {
-  Mobile: '#EC4899',
-  Frontend: '#6E00FF',
-  Backend: '#06B6D4',
-  Database: '#8B5CF6',
-  Tools: '#F472B6',
-};
-
 export default function Skills() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const [activeCategory, setActiveCategory] = useState('All');
-  const [hoveredSkill, setHoveredSkill] = useState<string | null>(null);
+  const { lang } = useLanguage();
+  const t = copy[lang].skills;
+  const [filter, setFilter] = useState<FilterKey>('Featured');
 
-  const filteredSkills = activeCategory === 'All'
-    ? skills
-    : skills.filter(skill => skill.category === activeCategory);
+  const filters: { key: FilterKey; label: string }[] = [
+    { key: 'Featured', label: t.featured },
+    { key: 'All', label: t.all },
+    { key: 'Frontend', label: 'Frontend' },
+    { key: 'Backend', label: 'Backend' },
+    { key: 'Mobile', label: 'Mobile' },
+    { key: 'Database', label: 'Database' },
+    { key: 'Tools', label: 'Tools' },
+  ];
 
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Animate skill cards on scroll
-      gsap.fromTo(
-        '.skill-card',
-        { opacity: 0, y: 30, scale: 0.9 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.6,
-          stagger: 0.05,
-          ease: 'back.out(1.7)',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top 60%',
-            toggleActions: 'play none none reverse',
-          },
-        }
-      );
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, [filteredSkills]);
+  const visibleSkills =
+    filter === 'Featured'
+      ? skillsData.filter((s) => s.featured)
+      : filter === 'All'
+        ? skillsData
+        : skillsData.filter((s) => s.category === filter);
 
   return (
     <section
       id="skills"
-      ref={sectionRef}
-      className="relative py-20 md:py-32 bg-[#0F1219] overflow-hidden"
+      className="relative bg-[#F7F8FA] text-[#0A0A0A] py-24 md:py-32"
     >
-      {/* Background Decorations */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#6E00FF]/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#EC4899]/10 rounded-full blur-3xl" />
-      </div>
-
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto px-6 sm:px-8 lg:px-10">
         {/* Header */}
-        <div className="text-center mb-16">
-          <motion.span
-            className="text-[#6E00FF] font-semibold tracking-wider text-sm uppercase"
-            initial={{ opacity: 0, y: 20 }}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12 md:mb-14">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.65 }}
           >
-            My Expertise
-          </motion.span>
-          
-          <motion.h2
-            className="mt-4 text-3xl sm:text-4xl md:text-5xl font-bold text-white"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-          >
-            Professional{' '}
-            <span className="text-gradient">Skillset</span>
-          </motion.h2>
-          
-          <motion.p
-            className="mt-4 text-gray-400 max-w-2xl mx-auto"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
-            Technologies I work with to build scalable and dynamic applications
-          </motion.p>
-        </div>
-
-        {/* Category Filter */}
-        <motion.div
-          className="flex flex-wrap justify-center gap-3 mb-12"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.3 }}
-        >
-          {categories.map((category) => (
-            <motion.button
-              key={category}
-              onClick={() => setActiveCategory(category)}
-              className={`px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
-                activeCategory === category
-                  ? 'bg-gradient-to-r from-[#6E00FF] to-[#EC4899] text-white'
-                  : 'glass-effect text-gray-300 hover:bg-white/10'
-              }`}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              {category}
-            </motion.button>
-          ))}
-        </motion.div>
-
-        {/* Skills Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {filteredSkills.map((skill, index) => (
-            <motion.div
-              key={skill.name}
-              className="skill-card relative group"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4, delay: index * 0.05 }}
-              onMouseEnter={() => setHoveredSkill(skill.name)}
-              onMouseLeave={() => setHoveredSkill(null)}
-            >
-              <motion.div
-                className="relative p-4 glass-effect rounded-xl cursor-pointer overflow-hidden"
-                whileHover={{ 
-                  scale: 1.05, 
-                  y: -5,
-                  boxShadow: `0 0 30px ${categoryColors[skill.category]}40`
-                }}
-                transition={{ duration: 0.3 }}
-              >
-                {/* Progress Bar Background */}
-                <div 
-                  className="absolute bottom-0 left-0 h-1 bg-gradient-to-r from-[#6E00FF] to-[#EC4899] transition-all duration-500"
-                  style={{ width: hoveredSkill === skill.name ? `${skill.level}%` : '0%' }}
-                />
-                
-                {/* Category Indicator */}
-                <div 
-                  className="absolute top-2 right-2 w-2 h-2 rounded-full"
-                  style={{ backgroundColor: categoryColors[skill.category] }}
-                />
-                
-                {/* Skill Name */}
-                <h3 className="text-white font-semibold text-sm sm:text-base">
-                  {skill.name}
-                </h3>
-                
-                {/* Category Label */}
-                <span className="text-xs text-gray-500 mt-1 block">
-                  {skill.category}
-                </span>
-                
-                {/* Level Indicator (shown on hover) */}
-                <motion.div
-                  className="mt-2 overflow-hidden"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ 
-                    height: hoveredSkill === skill.name ? 'auto' : 0,
-                    opacity: hoveredSkill === skill.name ? 1 : 0
-                  }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-gray-400">Proficiency</span>
-                    <span className="text-[#6E00FF] font-semibold">{skill.level}%</span>
-                  </div>
-                </motion.div>
-              </motion.div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Stats Section */}
-        <motion.div
-          className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-6"
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.4 }}
-        >
-          {[
-            { value: '25+', label: 'GitHub Repositories' },
-            { value: '5+', label: 'Years Coding' },
-            { value: '20+', label: 'Technologies' },
-            { value: '76', label: 'Contributions (2025)' },
-          ].map((stat, index) => (
-            <motion.div
-              key={index}
-              className="text-center p-6 glass-effect rounded-xl"
-              whileHover={{ scale: 1.05, y: -5 }}
-              transition={{ duration: 0.3 }}
-            >
-              <span className="text-3xl md:text-4xl font-bold text-gradient">
-                {stat.value}
+            <h2 className="text-4xl sm:text-5xl font-bold tracking-[-0.03em] text-[#0A0A0A]">
+              {t.titleStart}
+              <span className="text-accent-italic-light font-semibold pr-1">
+                {t.titleAccent}
               </span>
-              <span className="block mt-2 text-sm text-gray-400">{stat.label}</span>
-            </motion.div>
+            </h2>
+            <p className="mt-3 text-[#6B7280] text-sm sm:text-base max-w-md leading-relaxed">
+              {t.subtitle}
+            </p>
+          </motion.div>
+
+          {/* Subtle Category Filter Pills */}
+          <div className="flex flex-wrap gap-2">
+            {filters.map((item) => {
+              const active = filter === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setFilter(item.key)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                    active
+                      ? 'bg-[#0F1115] text-white shadow-sm'
+                      : 'bg-white text-[#6B7280] border border-black/[0.06] hover:text-[#0A0A0A]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 4-Column Cards Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6">
+          {visibleSkills.map((skill, idx) => (
+            <SkillRingCard key={skill.name} skill={skill} index={idx} lang={lang} />
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );
