@@ -47,7 +47,7 @@ export const profileData = {
   github: 'https://github.com/adiljeddiradja',
   githubRepos: 'https://github.com/adiljeddiradja?tab=repositories',
   linkedin: 'https://www.linkedin.com/in/adil-jeddi-radja-3a6093298/',
-  profileImage: '/images/hero-portrait.jpg',
+  profileImage: '/images/hero-portrait.png',
   verticalAccent: 'SOFTWARE ENGINEER · INDONESIA',
 };
 

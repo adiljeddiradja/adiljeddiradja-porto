@@ -128,7 +128,7 @@ export default function Hero() {
               src={profileData.profileImage}
               alt={profileData.fullName}
               draggable={false}
-              className="relative w-full h-full object-contain object-bottom mix-blend-multiply transition-transform duration-700 ease-out"
+              className="relative w-full h-full object-contain object-bottom transition-transform duration-700 ease-out"
               style={{
                 transform: isHovering ? 'scale(1.03)' : 'scale(1)',
               }}
